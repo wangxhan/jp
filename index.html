@@ -32,6 +32,7 @@
         .year-tab { background: #e0e0e0; color: #333; padding: 10px 24px; border-radius: 6px; font-weight: bold; cursor: pointer; border: none; font-size: 14px; transition: all 0.2s; }
         .year-tab:hover { background: #ccc; }
         .year-tab.active { background: var(--primary-color); color: white; box-shadow: 0 3px 8px rgba(0,0,0,0.15); }
+        .year-tab.income-tab.active { background: var(--info-color); }
 
         /* 📅 年度洞察看板区域 */
         .yearly-insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 20px; }
@@ -99,7 +100,7 @@
         </div>
     </div>
 
-    <h2 style="color: var(--primary-color); font-size: 17px; margin: 20px 0 12px 0; font-weight: 600;">📃 当年对账稽核明细清单</h2>
+    <h2 id="detailHeading" style="color: var(--primary-color); font-size: 17px; margin: 20px 0 12px 0; font-weight: 600;">📃 当年对账稽核明细清单</h2>
     <div class="table-container">
         <table>
             <thead>
@@ -123,8 +124,10 @@
 
 <script>
     let globalCleanedData = [];       
+    let incomeData = [];
     let availableYears = [];  
     let currentYear = "";     
+    const INCOME_TAB = "资金汇入";
     
     let gIncomeTotal = 0;
     let gExpenseTotal = 0;
@@ -172,6 +175,7 @@
 
         gIncomeTotal = 0;
         gExpenseTotal = 0;
+        incomeData = [];
         
         const yearsSet = new Set();
         const temporaryInvoiceArray = [];
@@ -184,6 +188,20 @@
 
             if (item.category === "资金汇入") {
                 gIncomeTotal = Math.round((gIncomeTotal + cleanedAmount) * 100) / 100;
+                let originalDateStr = item.date ? item.date.toString().trim() : "";
+                const matchYear = originalDateStr.match(/\d{4}/);
+                let cleanedYear = matchYear ? matchYear[0] : "未录年份";
+                let displayDate = originalDateStr;
+                if (/^\d{8}$/.test(originalDateStr)) {
+                    displayDate = `${originalDateStr.substring(0, 4)}-${originalDateStr.substring(4, 6)}-${originalDateStr.substring(6, 8)}`;
+                }
+                incomeData.push({
+                    ...item,
+                    _year: cleanedYear,
+                    _displayDate: displayDate,
+                    amount: cleanedAmount,
+                    _originalIndex: index
+                });
                 return; 
             }
 
@@ -217,6 +235,7 @@
 
         globalCleanedData = temporaryInvoiceArray;
         globalCleanedData.sort((a, b) => b._displayDate.localeCompare(a._displayDate));
+        incomeData.sort((a, b) => b._displayDate.localeCompare(a._displayDate));
 
         availableYears = Array.from(yearsSet).sort((a, b) => Number(b) - Number(a));
         if (availableYears.length === 0) { availableYears = [new Date().getFullYear().toString()]; }
@@ -228,7 +247,9 @@
 
     function renderYearTabs() {
         const container = document.getElementById('yearTabsContainer');
-        container.innerHTML = availableYears.map(year => `
+        container.innerHTML = `
+            <button class="year-tab income-tab ${currentYear === INCOME_TAB ? 'active' : ''}" onclick="switchYear('${INCOME_TAB}')">💰 资金汇入</button>
+        ` + availableYears.map(year => `
             <button class="year-tab ${year === currentYear ? 'active' : ''}" onclick="switchYear('${year}')">📅 ${year} 年</button>
         `).join('');
     }
@@ -236,13 +257,67 @@
     function switchYear(year) {
         currentYear = year;
         renderYearTabs();
-        renderYearlyReport(year);
+        if (year === INCOME_TAB) {
+            renderIncomeReport();
+        } else {
+            renderYearlyReport(year);
+        }
+    }
+
+    function renderIncomeReport() {
+        let yearlyIncomeTotals = {};
+        let incomeCount = incomeData.length;
+
+        const insightsContainer = document.getElementById('yearlyInsightsContainer');
+        insightsContainer.innerHTML = `
+            <div class="card yearly-sum">
+                <h3>💰 累计资金汇入</h3>
+                <p id="yearlySumText">¥${formatMoney(gIncomeTotal)}</p>
+            </div>
+            <div class="card yearly-count">
+                <h3>📑 资金汇入笔数</h3>
+                <p id="yearlyCountText">${incomeCount} 笔</p>
+            </div>
+        `;
+
+        const tbody = document.getElementById('auditTableBody');
+        document.getElementById('detailHeading').innerText = '📃 资金汇入明细清单';
+
+        if (incomeData.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#999; padding: 40px; font-style: italic;">暂无资金汇入记录。</td></tr>`;
+            return;
+        }
+
+        incomeData.forEach(item => {
+            const year = item._year;
+            yearlyIncomeTotals[year] = Math.round(((yearlyIncomeTotals[year] || 0) + item.amount) * 100) / 100;
+        });
+
+        Object.keys(yearlyIncomeTotals)
+            .sort((a, b) => Number(b) - Number(a))
+            .forEach(year => {
+                const card = document.createElement('div');
+                card.className = 'card yearly-cat';
+                card.innerHTML = `<h3>📅 ${year}年 资金汇入</h3><p style="color: var(--info-color); font-size: 20px;">¥${formatMoney(yearlyIncomeTotals[year])}</p>`;
+                insightsContainer.appendChild(card);
+            });
+
+        tbody.innerHTML = incomeData.map(item => `
+            <tr>
+                <td><b style="color:#1e3d59; font-variant-numeric: tabular-nums;">${item._displayDate}</b></td>
+                <td><span style="background:#e6f3fb; color:#0f4c75; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:bold;">资金汇入</span></td>
+                <td style="font-weight:700; color:var(--info-color); font-variant-numeric: tabular-nums;">¥${formatMoney(item.amount)}</td>
+                <td><span style="color:#aaa; font-style:italic; font-size:12px;">无发票物理件</span></td>
+            </tr>
+        `).join('');
     }
 
     function renderYearlyReport(year) {
         let invoiceCount = 0;  
         let yearlyExpenseSum = 0; 
         let categoryTotals = {};
+
+        document.getElementById('detailHeading').innerText = '📃 当年对账稽核明细清单';
         
         const tbody = document.getElementById('auditTableBody');
         const yearlyFilteredData = globalCleanedData.filter(item => item._year === year);
