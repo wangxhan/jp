@@ -1,41 +1,41 @@
 [
   {
-    "date": "20260710",
+    "date": "20200604",
+    "type": "jpg",
     "category": "资金汇入",
     "amount": 146000,
-    "type": "config",
-    "receipt": ""
-  }, 
-  {
-    "date": "20250508",
-    "category": "资金汇入",
-    "amount": 146000,
-    "type": "config",
-    "receipt": ""
-  },  
-  {
-    "date": "20240206",
-    "category": "资金汇入",
-    "amount": 150000,
-    "type": "config",
-    "receipt": ""
-  },  
+    "receipt": "./receipts/20200604_资金汇入.jpg"
+  },
   {
     "date": "20230130",
+    "type": "jpg",
     "category": "资金汇入",
     "amount": 146000,
-    "type": "config",
-    "receipt": ""
-  },  
+    "receipt": "./receipts/20230130_资金汇入.jpg"
+  },
+  {
+    "date": "20260713",
+    "type": "jpg",
+    "category": "资金汇入",
+    "amount": 146000,
+    "receipt": "./receipts/20260713_资金汇入.jpg"
+  },
+  {
+    "date": "20250508",
+    "type": "jpg",
+    "category": "资金汇入",
+    "amount": 146000,
+    "receipt": "./receipts/20250508_资金汇入.jpg"
+  },
   {
     "date": "20220222",
+    "type": "jpg",
     "category": "资金汇入",
-    "amount": 150000,
-    "type": "config",
-    "receipt": ""
-  },  
+    "amount": 146000,
+    "receipt": "./receipts/20220222_资金汇入.jpg"
+  },
   {
-    "date": "20200603",
+    "date": "20240206",
     "category": "资金汇入",
     "amount": 150000,
     "type": "config",
